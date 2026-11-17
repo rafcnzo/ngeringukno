@@ -1,0 +1,125 @@
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
+
+
+contextBridge.exposeInMainWorld('electronAPI', {
+  serverToken: (() => {
+    const arg = process.argv.find((a) => a.startsWith('--ngeringukno-token='));
+    return arg ? arg.slice('--ngeringukno-token='.length) : '';
+  })(),
+  minimizeWindow: () => ipcRenderer.send('window-minimize'),
+  maximizeWindow: () => ipcRenderer.send('window-maximize'),
+  closeWindow: () => ipcRenderer.send('window-close'),
+  getServerPort: () => ipcRenderer.invoke('get-server-port'),
+  setAppProxy: (proxyUrl) => ipcRenderer.invoke('set-app-proxy', proxyUrl),
+  getGpuCompositing: () => ipcRenderer.invoke('get-gpu-compositing'),
+  pickMedia: () => ipcRenderer.invoke('pick-media'),
+  importAudioFiles: () => ipcRenderer.invoke('import-audio-files'),
+  pickLocalFiles: () => ipcRenderer.invoke('pick-local-files'),
+  pickLocalFolder: () => ipcRenderer.invoke('pick-local-folder'),
+  rescanLocalMetadata: (paths) => ipcRenderer.invoke('rescan-local-metadata', paths),
+  onWindowVisibility: (callback) => {
+    ipcRenderer.on('window-visibility', (event, visible) => callback(visible));
+  },
+  setZoomFactor: (factor) => {
+    try {
+      webFrame.setZoomFactor(factor);
+    } catch (e) {}
+  },
+  getZoomFactor: () => {
+    try {
+      return webFrame.getZoomFactor();
+    } catch (e) {
+      return 1.0;
+    }
+  },
+  clearWebFrameCache: () => {
+    try {
+      webFrame.clearCache();
+    } catch (_) {}
+  },
+
+  discordRpcUpdate: (trackInfo) => ipcRenderer.send('discord-rpc-update', trackInfo),
+  discordRpcClear: () => ipcRenderer.send('discord-rpc-clear'),
+  discordRpcSetEnabled: (enabled) => ipcRenderer.send('discord-rpc-set-enabled', enabled),
+  discordRpcGetEnabled: () => ipcRenderer.invoke('discord-rpc-get-enabled'),
+  discordRpcGetConnected: () => ipcRenderer.invoke('discord-rpc-get-connected'),
+  discordRpcReconnect: () => ipcRenderer.invoke('discord-rpc-reconnect'),
+  getCacheSize: () => ipcRenderer.invoke('get-cache-size'),
+  clearCache: () => ipcRenderer.invoke('clear-cache'),
+  getDataDir: () => ipcRenderer.invoke('get-data-dir'),
+  pickDataDir: () => ipcRenderer.invoke('pick-data-dir'),
+  setDataDir: (dir, move) => ipcRenderer.invoke('set-data-dir', { dir, move }),
+  getDownloadDir: () => ipcRenderer.invoke('get-download-dir'),
+  pickDownloadDir: () => ipcRenderer.invoke('pick-download-dir'),
+  setDownloadDir: (dir) => ipcRenderer.invoke('set-download-dir', { dir }),
+  resetDownloadDir: () => ipcRenderer.invoke('set-download-dir', { reset: true }),
+  restartApp: () => ipcRenderer.send('restart-app'),
+  getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  checkForUpdates: () => ipcRenderer.invoke('update-check'),
+  updateAction: (action) => ipcRenderer.send('update-action', action),
+  // one message only: both channels run doInstallNow, so sending both installed twice
+  installUpdateNow: () => {
+    try { ipcRenderer.send('install-update-now'); } catch (_) {}
+  },
+  onUpdateAvailable: (cb) => ipcRenderer.on('update-available', (e, d) => cb(d)),
+  onUpdateDownloaded: (cb) => ipcRenderer.on('update-downloaded', (e, d) => cb(d)),
+  onUpdateProgress: (cb) => ipcRenderer.on('update-progress', (e, d) => cb(d)),
+  onUpdateReady: (cb) => ipcRenderer.on('update-ready', (e, d) => cb(d)),
+  onUpdateError: (cb) => ipcRenderer.on('update-error', (e, d) => cb(d)),
+  onUpdateNotAvailable: (cb) => ipcRenderer.on('update-not-available', (e, d) => cb(d)),
+  setTrayOnClose: (enabled) => ipcRenderer.send('set-tray-on-close', enabled),
+  getMultiInstance: () => ipcRenderer.invoke('get-multi-instance'),
+  setMultiInstance: (v) => ipcRenderer.send('set-multi-instance', v),
+  getGlobalShortcuts: () => ipcRenderer.invoke('get-global-shortcuts'),
+  setGlobalShortcuts: (v) => ipcRenderer.send('set-global-shortcuts', v),
+  onMediaCommand: (cb) => ipcRenderer.on('media-command', (e, cmd) => cb(cmd)),
+  onMediaControl: (cb) => ipcRenderer.on('media-control', (e, action) => cb(action)),
+  onMediaSeek: (cb) => ipcRenderer.on('media-seek', (e, ratio) => cb(ratio)),
+  notchState: (state) => ipcRenderer.send('notch-state', state),
+  notchLyrics: (lines) => ipcRenderer.send('notch-lyrics', lines),
+  setNotchEnabled: (enabled) => ipcRenderer.send('notch-enabled', !!enabled),
+  isWindows: process.platform === 'win32',
+  platform: process.platform,
+  setWindowButtonsVisible: (visible) => ipcRenderer.send('set-window-buttons-visible', visible),
+  setMediaKeys: (v) => ipcRenderer.send('set-media-keys', v),
+  mediaKeysActive: () => ipcRenderer.send('media-keys-active'),
+  welcomeFinish: (detail) => ipcRenderer.send('welcome-finish', detail),
+  onWelcomeResult: (cb) => ipcRenderer.on('welcome-result', (e, d) => cb(d)),
+  getLauncherInfo: () => ipcRenderer.invoke('launcher-info'),
+  installLauncher: () => ipcRenderer.invoke('install-launcher'),
+  listThemes: () => ipcRenderer.invoke('themes-list'),
+  importThemes: () => ipcRenderer.invoke('themes-import'),
+  setThemeEnabled: (id, on) => ipcRenderer.send('themes-set-enabled', id, on),
+  disableAllThemes: () => ipcRenderer.send('themes-disable-all'),
+  removeTheme: (id) => ipcRenderer.send('themes-remove', id),
+  listPlugins: () => ipcRenderer.invoke('plugins-list'),
+  setPluginEnabled: (file, on) => ipcRenderer.send('plugins-set-enabled', file, on),
+  disableAllPlugins: () => ipcRenderer.send('plugins-disable-all'),
+  openPluginsFolder: () => ipcRenderer.send('plugins-open-folder'),
+  removePlugin: (file) => ipcRenderer.send('plugins-remove', file),
+  importPlugins: () => ipcRenderer.invoke('plugins-import'),
+  getAppCss: () => ipcRenderer.invoke('read-app-css'),
+  openExternal: (u) => ipcRenderer.send('open-external', u),
+  logError: (level, message, stack) => ipcRenderer.send('log-error', { level, message, stack }),
+  openLogsFolder: () => ipcRenderer.send('open-logs-folder'),
+  getDiagnostics: () => ipcRenderer.invoke('get-diagnostics'),
+  getAudioOutputInfo: () => ipcRenderer.invoke('get-audio-output-info'),
+  googleLogin: () => ipcRenderer.invoke('google-login'),
+  googleLogout: () => ipcRenderer.invoke('google-logout'),
+  googleAuthStatus: () => ipcRenderer.invoke('google-auth-status'),
+  googleImportLibrary: (opts) => ipcRenderer.invoke('google-import-library', opts),
+  youtubePlaybackLogin: () => ipcRenderer.invoke('youtube-playback-login'),
+  youtubePlaybackLogout: () => ipcRenderer.invoke('youtube-playback-logout'),
+  youtubePlaybackStatus: () => ipcRenderer.invoke('youtube-playback-status'),
+  onYoutubePlaybackAuth: (callback) => ipcRenderer.on('youtube-playback-auth', (event, result) => callback(result)),
+  savePlaylistsJson: (payload) => ipcRenderer.invoke('save-playlists-json', payload),
+  showPlaylistContextMenu: (playlistId, options) => ipcRenderer.invoke('show-playlist-context-menu', playlistId, options),
+  accountExport: (payload, password) => ipcRenderer.invoke('account-export', payload, password),
+  accountImport: () => ipcRenderer.invoke('account-import'),
+  accountImportPassword: (password) => ipcRenderer.invoke('account-import-password', password),
+  storageInitSync: () => ipcRenderer.sendSync('storage-get-all-sync'),
+  storageSaveBatch: (data) => ipcRenderer.send('storage-save-batch', data),
+  storageSaveSync: (data) => ipcRenderer.sendSync('storage-save-sync', data),
+  readCacheFile: () => ipcRenderer.invoke('cache-read'),
+  writeCacheFile: (data) => ipcRenderer.send('cache-write', data),
+});
